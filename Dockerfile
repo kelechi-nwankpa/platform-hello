@@ -25,18 +25,23 @@ COPY src ./src
 RUN npx tsc
 
 # ---- Stage 2: runtime ----
-# distroless nodejs22:nonroot — no shell, runs as UID 65532
+# distroless nodejs22 on Debian 13, :nonroot — no shell, runs as UID 65532
+#
+# Debian 13, not 12 (changed 2026-12-15): the Debian 12 image carried
+# 8 HIGH/CRITICAL findings (7 in libssl3, 1 in libc6) whose fixes Google's
+# build had not picked up; the 7 were being ignored in .trivyignore. The
+# Debian 13 image scans clean, so nothing has to be ignored. Same
+# choice as the platform template (ADR-0031).
+#
 # Pinned to digest for two reasons:
 #   1. Reproducibility — the same code always builds the same image
 #   2. Defeat GitHub Actions buildx cache — pulling by digest guarantees
-#      a fresh base image, which matters for security patches (openssl
-#      updates in the base land here on next cache miss)
-# Rotate this digest on every monthly security review by querying:
-#   curl -sI https://gcr.io/v2/distroless/nodejs22-debian12/manifests/nonroot \
-#     -H "Accept: application/vnd.oci.image.index.v1+json" \
-#     | grep -i docker-content-digest
-# Last rotated: 2026-10-10
-FROM gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
+#      a fresh base image, which matters for security patches
+# Dependabot (.github/dependabot.yml) opens a pull request when Google
+# publishes a new :nonroot build. To check by hand:
+#   docker buildx imagetools inspect gcr.io/distroless/nodejs22-debian13:nonroot
+# Last rotated: 2026-12-15
+FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
 
 WORKDIR /app
 
